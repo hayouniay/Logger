@@ -1,0 +1,47 @@
+# Stage: Linux. Debug and Release jobs, each building and uploading its binary.
+
+name: Stage - Linux
+
+on:
+  workflow_call:
+
+jobs:
+  linux-debug:
+    name: Linux (Debug)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Debug
+        uses: ./.github/actions/cmake-build
+        with:
+          build_type: Debug
+          build_dir: build/cmake/debug
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: logger-linux-debug
+          path: build/cmake/debug/bin/
+          if-no-files-found: error
+
+  linux-release:
+    name: Linux (Release)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Release
+        uses: ./.github/actions/cmake-build
+        with:
+          build_type: Release
+          build_dir: build/cmake/release
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: logger-linux-release
+          path: build/cmake/release/bin/
+          if-no-files-found: error

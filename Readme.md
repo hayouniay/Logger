@@ -1,5 +1,36 @@
 # C Logger API
-Adding C Logger project using eclipse C C++
+Logger project ported to VS Code with CMake, a Makefile and GitHub Actions.
+
+## Building
+
+Requirements:
+- **Linux / WSL (Ubuntu):** `sudo apt install build-essential cmake ninja-build` (gcc, make, cmake)
+- **Windows:** Visual Studio 2022 with the "Desktop development with C++" workload (or MinGW-w64), plus CMake
+
+### VS Code
+Open the folder in VS Code (on WSL, use *Remote - WSL* so the Linux tasks run inside Ubuntu).
+Install the recommended extensions, then use **Terminal > Run Task**:
+
+- `CMake: build Debug` / `CMake: build Release` (default build task)
+- `CMake: test Debug` runs the CTest suite
+- `Run Debug` / `Run Release` starts the application from `build/cmake/<config>/bin`
+- `Make: build Debug` / `Make: build Release` use the Makefile (Linux/WSL only)
+- `Clean` removes `build/`
+
+### Command line
+CMake (Linux, macOS, Windows):
+```
+cmake -S . -B build/cmake/debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/cmake/debug --config Debug
+ctest --test-dir build/cmake/debug -C Debug --output-on-failure
+```
+
+Makefile (Linux, WSL, macOS):
+```
+make debug      # or: make release, make test, make clean
+```
+
+The application writes `logs/output_logs.log` relative to its working directory, so it is run from its `bin` directory.
 
 ## Table of Contents
 - [What is this?](#what-is-this)

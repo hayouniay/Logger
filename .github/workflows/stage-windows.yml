@@ -1,0 +1,47 @@
+# Stage: Windows. Debug and Release jobs, each building and uploading its binary.
+
+name: Stage - Windows
+
+on:
+  workflow_call:
+
+jobs:
+  windows-debug:
+    name: Windows (Debug)
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Debug
+        uses: ./.github/actions/cmake-build
+        with:
+          build_type: Debug
+          build_dir: build/cmake/debug
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: logger-windows-debug
+          path: build/cmake/debug/bin/
+          if-no-files-found: error
+
+  windows-release:
+    name: Windows (Release)
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Release
+        uses: ./.github/actions/cmake-build
+        with:
+          build_type: Release
+          build_dir: build/cmake/release
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: logger-windows-release
+          path: build/cmake/release/bin/
+          if-no-files-found: error

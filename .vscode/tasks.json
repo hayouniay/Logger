@@ -1,0 +1,157 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+
+        // ── CLEAN ─────────────────────────────────────────────────────────────
+        {
+            "label": "Logger - Clean All",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-E", "rm", "-r", "-f", "${workspaceFolder}/build"],
+            "problemMatcher": [],
+            "icon": { "id": "trash", "color": "terminal.ansiRed" }
+        },
+
+        // ── CONFIGURE (CMake) ─────────────────────────────────────────────────
+        {
+            "label": "Logger - Configure Debug (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-S", "${workspaceFolder}", "-B", "${workspaceFolder}/build/cmake/debug", "-DCMAKE_BUILD_TYPE=Debug"],
+            "problemMatcher": [],
+            "icon": { "id": "gear", "color": "terminal.ansiBlue" }
+        },
+        {
+            "label": "Logger - Configure Release (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-S", "${workspaceFolder}", "-B", "${workspaceFolder}/build/cmake/release", "-DCMAKE_BUILD_TYPE=Release"],
+            "problemMatcher": [],
+            "icon": { "id": "gear", "color": "terminal.ansiBlue" }
+        },
+
+        // ── BUILD (CMake) ─────────────────────────────────────────────────────
+        {
+            "label": "Logger - Build Debug (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "${workspaceFolder}/build/cmake/debug", "--config", "Debug", "--parallel"],
+            "dependsOn": ["Logger - Configure Debug (CMake)"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc", "$msCompile"],
+            "icon": { "id": "bug", "color": "terminal.ansiMagenta" }
+        },
+        {
+            "label": "Logger - Build Release (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "${workspaceFolder}/build/cmake/release", "--config", "Release", "--parallel"],
+            "dependsOn": ["Logger - Configure Release (CMake)"],
+            "group": "build",
+            "problemMatcher": ["$gcc", "$msCompile"],
+            "icon": { "id": "rocket", "color": "terminal.ansiGreen" }
+        },
+
+        // ── BUILD (Makefile, Linux / WSL only) ────────────────────────────────
+        {
+            "label": "Logger - Build Debug (Make)",
+            "type": "process",
+            "command": "make",
+            "args": ["debug"],
+            "windows": {
+                "command": "powershell",
+                "args": ["-NoProfile", "-Command", "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"]
+            },
+            "group": "build",
+            "problemMatcher": ["$gcc"],
+            "icon": { "id": "tools", "color": "terminal.ansiYellow" }
+        },
+        {
+            "label": "Logger - Build Release (Make)",
+            "type": "process",
+            "command": "make",
+            "args": ["release"],
+            "windows": {
+                "command": "powershell",
+                "args": ["-NoProfile", "-Command", "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"]
+            },
+            "group": "build",
+            "problemMatcher": ["$gcc"],
+            "icon": { "id": "tools", "color": "terminal.ansiYellow" }
+        },
+
+        // ── TEST ──────────────────────────────────────────────────────────────
+        {
+            "label": "Logger - Test Debug (CTest)",
+            "type": "process",
+            "command": "ctest",
+            "args": ["--test-dir", "${workspaceFolder}/build/cmake/debug", "-C", "Debug", "--output-on-failure"],
+            "dependsOrder": "sequence",
+            "dependsOn": ["Logger - Build Debug (CMake)"],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": [],
+            "icon": { "id": "beaker", "color": "terminal.ansiGreen" }
+        },
+        {
+            "label": "Logger - Test (Make, Linux / WSL only)",
+            "type": "process",
+            "command": "make",
+            "args": ["test"],
+            "windows": {
+                "command": "powershell",
+                "args": ["-NoProfile", "-Command", "Write-Host 'Makefile targets are for Linux/WSL. Use CTest on Windows.'; exit 1"]
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": false
+            },
+            "problemMatcher": ["$gcc"],
+            "icon": { "id": "beaker", "color": "terminal.ansiYellow" }
+        },
+
+        // ── RUN ───────────────────────────────────────────────────────────────
+        // Runs from the bin folder because the app writes logs/ relative to its CWD.
+        {
+            "label": "Logger - Run Debug",
+            "type": "process",
+            "command": "${workspaceFolder}/build/cmake/debug/bin/Logger",
+            "windows": {
+                "command": "${workspaceFolder}/build/cmake/debug/bin/Logger.exe"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/build/cmake/debug/bin"
+            },
+            "dependsOn": ["Logger - Build Debug (CMake)"],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": [],
+            "icon": { "id": "play", "color": "terminal.ansiCyan" }
+        },
+        {
+            "label": "Logger - Run Release",
+            "type": "process",
+            "command": "${workspaceFolder}/build/cmake/release/bin/Logger",
+            "windows": {
+                "command": "${workspaceFolder}/build/cmake/release/bin/Logger.exe"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/build/cmake/release/bin"
+            },
+            "dependsOn": ["Logger - Build Release (CMake)"],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": [],
+            "icon": { "id": "play", "color": "terminal.ansiCyan" }
+        }
+    ]
+}

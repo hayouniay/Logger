@@ -1,5 +1,3 @@
-/Debug/
-.cproject
 .git
-.settings
-/logs/outpout_logs.log
+logs
+build

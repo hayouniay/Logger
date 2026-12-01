@@ -8,23 +8,24 @@
 #ifndef INCLUDE_TIMER_H_
 #define INCLUDE_TIMER_H_
 
+/* Must come before any system header so glibc exposes asprintf/vasprintf/dprintf. */
+#ifndef _GNU_SOURCE
+# define _GNU_SOURCE
+#endif
 
 # include <stdarg.h>
-# define _GNU_SOURCE
 # include <stdio.h>
 # include <stdlib.h>
 # include <time.h>
-# include <fcntl.h>
-# include <stdlib.h>
 # include <string.h>
-# include <unistd.h>
+
+# include "compat.h"
 
 /*
 ** Macro to get the basename of the __FILE__ macro.
 */
 
-# define __FILENAME__	\
-	(strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILE__)
+# define __FILENAME__	(strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILE__)
 
 /*
 ** Global variables, the file descriptor to write on, and the log level.
