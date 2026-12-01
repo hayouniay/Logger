@@ -1,0 +1,416 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+
+        // ── CLEAN ───────────────────────────────────────────────────────
+        {
+            "label": "Logger - Clean All",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "-E",
+                "rm",
+                "-r",
+                "-f",
+                "${workspaceFolder}/build"
+            ],
+            "problemMatcher": [],
+            "icon": {
+                "id": "trash",
+                "color": "terminal.ansiRed"
+            }
+        },
+
+        // ── CONFIGURE (CMake) ───────────────────────────────────────────
+        {
+            "label": "Logger - Configure Debug (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "-S",
+                "${workspaceFolder}",
+                "-B",
+                "${workspaceFolder}/build/ubuntu/debug",
+                "-DCMAKE_BUILD_TYPE=Debug"
+            ],
+            "windows": {
+                "args": [
+                    "-S",
+                    "${workspaceFolder}",
+                    "-B",
+                    "${workspaceFolder}/build/windows/debug",
+                    "-DCMAKE_BUILD_TYPE=Debug"
+                ]
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "gear",
+                "color": "terminal.ansiBlue"
+            }
+        },
+        {
+            "label": "Logger - Configure Release (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "-S",
+                "${workspaceFolder}",
+                "-B",
+                "${workspaceFolder}/build/ubuntu/release",
+                "-DCMAKE_BUILD_TYPE=Release"
+            ],
+            "windows": {
+                "args": [
+                    "-S",
+                    "${workspaceFolder}",
+                    "-B",
+                    "${workspaceFolder}/build/windows/release",
+                    "-DCMAKE_BUILD_TYPE=Release"
+                ]
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "gear",
+                "color": "terminal.ansiBlue"
+            }
+        },
+
+        // ── BUILD (CMake) ───────────────────────────────────────────────
+        {
+            "label": "Logger - Build Debug (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "${workspaceFolder}/build/ubuntu/debug",
+                "--config",
+                "Debug",
+                "--parallel"
+            ],
+            "windows": {
+                "args": [
+                    "--build",
+                    "${workspaceFolder}/build/windows/debug",
+                    "--config",
+                    "Debug",
+                    "--parallel"
+                ]
+            },
+            "dependsOn": [
+                "Logger - Configure Debug (CMake)"
+            ],
+            "problemMatcher": [
+                "$gcc",
+                "$msCompile"
+            ],
+            "icon": {
+                "id": "bug",
+                "color": "terminal.ansiMagenta"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "Logger - Build Release (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "${workspaceFolder}/build/ubuntu/release",
+                "--config",
+                "Release",
+                "--parallel"
+            ],
+            "windows": {
+                "args": [
+                    "--build",
+                    "${workspaceFolder}/build/windows/release",
+                    "--config",
+                    "Release",
+                    "--parallel"
+                ]
+            },
+            "dependsOn": [
+                "Logger - Configure Release (CMake)"
+            ],
+            "problemMatcher": [
+                "$gcc",
+                "$msCompile"
+            ],
+            "icon": {
+                "id": "rocket",
+                "color": "terminal.ansiGreen"
+            },
+            "group": "build"
+        },
+
+        // ── BUILD (Make, Linux / WSL only) ──────────────────────────────
+        {
+            "label": "Logger - Build Debug (Make)",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "debug"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
+            },
+            "group": "build",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "icon": {
+                "id": "tools",
+                "color": "terminal.ansiYellow"
+            }
+        },
+        {
+            "label": "Logger - Build Release (Make)",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "release"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
+            },
+            "group": "build",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "icon": {
+                "id": "tools",
+                "color": "terminal.ansiYellow"
+            }
+        },
+
+        // ── TEST ────────────────────────────────────────────────────────
+        {
+            "label": "Logger - Test Debug (CTest)",
+            "type": "process",
+            "command": "ctest",
+            "args": [
+                "--test-dir",
+                "${workspaceFolder}/build/ubuntu/debug",
+                "-C",
+                "Debug",
+                "--output-on-failure"
+            ],
+            "windows": {
+                "args": [
+                    "--test-dir",
+                    "${workspaceFolder}/build/windows/debug",
+                    "-C",
+                    "Debug",
+                    "--output-on-failure"
+                ]
+            },
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Logger - Build Debug (CMake)"
+            ],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "beaker",
+                "color": "terminal.ansiGreen"
+            }
+        },
+        {
+            "label": "Logger - Test (Make, Linux / WSL only)",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "test"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use CTest on Windows.'; exit 1"
+                ]
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": false
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "icon": {
+                "id": "beaker",
+                "color": "terminal.ansiYellow"
+            }
+        },
+
+        // ── INSTALL (runs only after a successful build, goes to dist/<platform>/<buildtype>) ────
+        {
+            "label": "Logger - Install Debug (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--install",
+                "${workspaceFolder}/build/ubuntu/debug",
+                "--config",
+                "Debug",
+                "--prefix",
+                "${workspaceFolder}/dist/ubuntu/debug"
+            ],
+            "windows": {
+                "args": [
+                    "--install",
+                    "${workspaceFolder}/build/windows/debug",
+                    "--config",
+                    "Debug",
+                    "--prefix",
+                    "${workspaceFolder}/dist/windows/debug"
+                ]
+            },
+            "dependsOn": [
+                "Logger - Build Debug (CMake)"
+            ],
+            "problemMatcher": [],
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiGreen"
+            }
+        },
+        {
+            "label": "Logger - Install Release (CMake)",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--install",
+                "${workspaceFolder}/build/ubuntu/release",
+                "--config",
+                "Release",
+                "--prefix",
+                "${workspaceFolder}/dist/ubuntu/release"
+            ],
+            "windows": {
+                "args": [
+                    "--install",
+                    "${workspaceFolder}/build/windows/release",
+                    "--config",
+                    "Release",
+                    "--prefix",
+                    "${workspaceFolder}/dist/windows/release"
+                ]
+            },
+            "dependsOn": [
+                "Logger - Build Release (CMake)"
+            ],
+            "problemMatcher": [],
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiGreen"
+            }
+        },
+        {
+            "label": "Logger - Install Debug (Make, Linux / WSL only)",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "install-debug"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiYellow"
+            }
+        },
+        {
+            "label": "Logger - Install Release (Make, Linux / WSL only)",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "install-release"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiYellow"
+            }
+        },
+
+        // ── RUN ─────────────────────────────────────────────────────────
+        {
+            "label": "Logger - Run Sample Debug",
+            "type": "process",
+            "command": "${workspaceFolder}/build/ubuntu/debug/bin/LoggerSample",
+            "windows": {
+                "command": "${workspaceFolder}/build/windows/debug/bin/LoggerSample.exe"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/build/ubuntu/debug/bin"
+            },
+            "dependsOn": [
+                "Logger - Build Debug (CMake)"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "play",
+                "color": "terminal.ansiCyan"
+            }
+        },
+        {
+            "label": "Logger - Run Sample Release",
+            "type": "process",
+            "command": "${workspaceFolder}/build/ubuntu/release/bin/LoggerSample",
+            "windows": {
+                "command": "${workspaceFolder}/build/windows/release/bin/LoggerSample.exe"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/build/ubuntu/release/bin"
+            },
+            "dependsOn": [
+                "Logger - Build Release (CMake)"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "play",
+                "color": "terminal.ansiCyan"
+            }
+        }
+    ]
+}

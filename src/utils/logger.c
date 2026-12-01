@@ -5,7 +5,6 @@
  *      Author: hayouniaymen
  */
 
-
 #include <logger.h>
 
 int g_log_lvl = 0;
@@ -20,14 +19,14 @@ int	logger_init(int level, char *log_file){
 	if (level >= LOG_FATAL && level <= LOG_TRACE)
 	{
 		g_log_lvl = level;
-		dprintf(g_log_fd, "\n>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> NEW INSTANCE OF THE APPLICATION\n");
+		compat_dprintf(g_log_fd, "\n>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> NEW INSTANCE OF THE APPLICATION\n");
 	}
 	return (0);
 }
 
 int	logger_close(void){
-	dprintf(g_log_fd, "END OF THE APPLICATION INSTANCE\n<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<\n");
-	return (close(g_log_fd));
+	compat_dprintf(g_log_fd, "END OF THE APPLICATION INSTANCE\n<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<\n");
+	return (compat_close(g_log_fd));
 }
 
 void	logger_msg(int fd, char *file, int line, const char *fmt, ...){
@@ -75,15 +74,15 @@ void	logger_msg(int fd, char *file, int line, const char *fmt, ...){
 		f = strdup(file);
 
 	time = logger_get_time();
-	asprintf(&out_info, "[%s] [%s] [%s: %3d]- ", \
+	compat_asprintf(&out_info, "[%s] [%s] [%s: %3d]- ", \
 			time, log_level, f, line);
 	free(f);
 
 	va_start(lst, fmt);
-	vasprintf(&out_mesg, fmt, lst);
+	compat_vasprintf(&out_mesg, fmt, lst);
 	va_end(lst);
 
-	dprintf(fd, "%s%s\n", out_info, out_mesg);
+	compat_dprintf(fd, "%s%s\n", out_info, out_mesg);
 
 	free(out_info);
 	free(out_mesg);

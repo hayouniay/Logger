@@ -1,0 +1,24 @@
+# Stage: test. Builds the Debug configuration on Linux and runs the CTest suite.
+
+name: Stage - Test
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    name: Test (Linux, Debug)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Debug
+        uses: ./.github/actions/cmake-build
+        with:
+          build_type: Debug
+          build_dir: build/ubuntu/debug
+
+      - name: Run tests
+        shell: bash
+        run: ctest --test-dir build/ubuntu/debug -C Debug --output-on-failure
