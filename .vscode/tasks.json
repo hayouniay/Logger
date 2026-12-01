@@ -3,15 +3,22 @@
     "tasks": [
 
 <<<<<<< HEAD
+<<<<<<< HEAD
         // ── CLEAN ───────────────────────────────────────────────────────
 =======
         // ── CLEAN ─────────────────────────────────────────────────────────────
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+        // ── CLEAN ───────────────────────────────────────────────────────
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         {
             "label": "Logger - Clean All",
             "type": "process",
             "command": "cmake",
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "args": [
                 "-E",
                 "rm",
@@ -19,6 +26,7 @@
                 "-f",
                 "${workspaceFolder}/build"
             ],
+<<<<<<< HEAD
             "problemMatcher": [],
             "icon": {
                 "id": "trash",
@@ -29,17 +37,29 @@
         // ── CONFIGURE (CMake) ───────────────────────────────────────────
 =======
             "args": ["-E", "rm", "-r", "-f", "${workspaceFolder}/build"],
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "problemMatcher": [],
-            "icon": { "id": "trash", "color": "terminal.ansiRed" }
+            "icon": {
+                "id": "trash",
+                "color": "terminal.ansiRed"
+            }
         },
 
+<<<<<<< HEAD
         // ── CONFIGURE (CMake) ─────────────────────────────────────────────────
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+        // ── CONFIGURE (CMake) ───────────────────────────────────────────
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         {
             "label": "Logger - Configure Debug (CMake)",
             "type": "process",
             "command": "cmake",
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "args": [
                 "-S",
                 "${workspaceFolder}",
@@ -56,6 +76,7 @@
                     "-DCMAKE_BUILD_TYPE=Debug"
                 ]
             },
+<<<<<<< HEAD
             "problemMatcher": [],
             "icon": {
                 "id": "gear",
@@ -66,12 +87,22 @@
             "problemMatcher": [],
             "icon": { "id": "gear", "color": "terminal.ansiBlue" }
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+            "problemMatcher": [],
+            "icon": {
+                "id": "gear",
+                "color": "terminal.ansiBlue"
+            }
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         },
         {
             "label": "Logger - Configure Release (CMake)",
             "type": "process",
             "command": "cmake",
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "args": [
                 "-S",
                 "${workspaceFolder}",
@@ -88,6 +119,7 @@
                     "-DCMAKE_BUILD_TYPE=Release"
                 ]
             },
+<<<<<<< HEAD
             "problemMatcher": [],
             "icon": {
                 "id": "gear",
@@ -98,17 +130,29 @@
         // ── BUILD (CMake) ───────────────────────────────────────────────
 =======
             "args": ["-S", "${workspaceFolder}", "-B", "${workspaceFolder}/build/cmake/release", "-DCMAKE_BUILD_TYPE=Release"],
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "problemMatcher": [],
-            "icon": { "id": "gear", "color": "terminal.ansiBlue" }
+            "icon": {
+                "id": "gear",
+                "color": "terminal.ansiBlue"
+            }
         },
 
+<<<<<<< HEAD
         // ── BUILD (CMake) ─────────────────────────────────────────────────────
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+        // ── BUILD (CMake) ───────────────────────────────────────────────
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         {
             "label": "Logger - Build Debug (CMake)",
             "type": "process",
             "command": "cmake",
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "args": [
                 "--build",
                 "${workspaceFolder}/build/ubuntu/debug",
@@ -136,6 +180,7 @@
                 "id": "bug",
                 "color": "terminal.ansiMagenta"
             },
+<<<<<<< HEAD
             "group": {
                 "kind": "build",
                 "isDefault": true
@@ -150,12 +195,21 @@
             "problemMatcher": ["$gcc", "$msCompile"],
             "icon": { "id": "bug", "color": "terminal.ansiMagenta" }
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         },
         {
             "label": "Logger - Build Release (CMake)",
             "type": "process",
             "command": "cmake",
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "args": [
                 "--build",
                 "${workspaceFolder}/build/ubuntu/release",
@@ -184,6 +238,7 @@
                 "color": "terminal.ansiGreen"
             },
             "group": "build"
+<<<<<<< HEAD
         },
 
         // ── BUILD (Make, Linux / WSL only) ──────────────────────────────
@@ -197,10 +252,16 @@
 
         // ── BUILD (Makefile, Linux / WSL only) ────────────────────────────────
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+        },
+
+        // ── BUILD (Make, Linux / WSL only) ──────────────────────────────
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         {
             "label": "Logger - Build Debug (Make)",
             "type": "process",
             "command": "make",
+<<<<<<< HEAD
 <<<<<<< HEAD
             "args": [
                 "debug"
@@ -223,19 +284,39 @@
             }
 =======
             "args": ["debug"],
+=======
+            "args": [
+                "debug"
+            ],
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "windows": {
                 "command": "powershell",
-                "args": ["-NoProfile", "-Command", "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"]
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
             },
             "group": "build",
+<<<<<<< HEAD
             "problemMatcher": ["$gcc"],
             "icon": { "id": "tools", "color": "terminal.ansiYellow" }
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "icon": {
+                "id": "tools",
+                "color": "terminal.ansiYellow"
+            }
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         },
         {
             "label": "Logger - Build Release (Make)",
             "type": "process",
             "command": "make",
+<<<<<<< HEAD
 <<<<<<< HEAD
             "args": [
                 "release"
@@ -261,22 +342,43 @@
         // ── TEST ────────────────────────────────────────────────────────
 =======
             "args": ["release"],
+=======
+            "args": [
+                "release"
+            ],
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "windows": {
                 "command": "powershell",
-                "args": ["-NoProfile", "-Command", "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"]
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
             },
             "group": "build",
-            "problemMatcher": ["$gcc"],
-            "icon": { "id": "tools", "color": "terminal.ansiYellow" }
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "icon": {
+                "id": "tools",
+                "color": "terminal.ansiYellow"
+            }
         },
 
+<<<<<<< HEAD
         // ── TEST ──────────────────────────────────────────────────────────────
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+        // ── TEST ────────────────────────────────────────────────────────
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         {
             "label": "Logger - Test Debug (CTest)",
             "type": "process",
             "command": "ctest",
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "args": [
                 "--test-dir",
                 "${workspaceFolder}/build/ubuntu/debug",
@@ -293,6 +395,7 @@
                     "--output-on-failure"
                 ]
             },
+<<<<<<< HEAD
             "dependsOrder": "sequence",
             "dependsOn": [
                 "Logger - Build Debug (CMake)"
@@ -302,24 +405,37 @@
             "dependsOrder": "sequence",
             "dependsOn": ["Logger - Build Debug (CMake)"],
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Logger - Build Debug (CMake)"
+            ],
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "group": {
                 "kind": "test",
                 "isDefault": true
             },
             "problemMatcher": [],
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "icon": {
                 "id": "beaker",
                 "color": "terminal.ansiGreen"
             }
+<<<<<<< HEAD
 =======
             "icon": { "id": "beaker", "color": "terminal.ansiGreen" }
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         },
         {
             "label": "Logger - Test (Make, Linux / WSL only)",
             "type": "process",
             "command": "make",
+<<<<<<< HEAD
 <<<<<<< HEAD
             "args": [
                 "test"
@@ -337,12 +453,27 @@
                 "command": "powershell",
                 "args": ["-NoProfile", "-Command", "Write-Host 'Makefile targets are for Linux/WSL. Use CTest on Windows.'; exit 1"]
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+            "args": [
+                "test"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use CTest on Windows.'; exit 1"
+                ]
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             },
             "group": {
                 "kind": "test",
                 "isDefault": false
             },
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "problemMatcher": [
                 "$gcc"
             ],
@@ -350,6 +481,7 @@
                 "id": "beaker",
                 "color": "terminal.ansiYellow"
             }
+<<<<<<< HEAD
         },
 
         // ── INSTALL (runs only after a successful build, goes to dist/<platform>/<buildtype>) ────
@@ -475,15 +607,25 @@
 =======
             "problemMatcher": ["$gcc"],
             "icon": { "id": "beaker", "color": "terminal.ansiYellow" }
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         },
 
-        // ── RUN ───────────────────────────────────────────────────────────────
-        // Runs from the bin folder because the app writes logs/ relative to its CWD.
+        // ── INSTALL (runs only after a successful build, goes to dist/<platform>/<buildtype>) ────
         {
-            "label": "Logger - Run Debug",
+            "label": "Logger - Install Debug (CMake)",
             "type": "process",
-            "command": "${workspaceFolder}/build/cmake/debug/bin/Logger",
+            "command": "cmake",
+            "args": [
+                "--install",
+                "${workspaceFolder}/build/ubuntu/debug",
+                "--config",
+                "Debug",
+                "--prefix",
+                "${workspaceFolder}/dist/ubuntu/debug"
+            ],
             "windows": {
+<<<<<<< HEAD
                 "command": "${workspaceFolder}/build/cmake/debug/bin/Logger.exe"
             },
             "options": {
@@ -494,8 +636,22 @@
             "presentation": {
                 "reveal": "always",
                 "panel": "shared"
+=======
+                "args": [
+                    "--install",
+                    "${workspaceFolder}/build/windows/debug",
+                    "--config",
+                    "Debug",
+                    "--prefix",
+                    "${workspaceFolder}/dist/windows/debug"
+                ]
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             },
+            "dependsOn": [
+                "Logger - Build Debug (CMake)"
+            ],
             "problemMatcher": [],
+<<<<<<< HEAD
 <<<<<<< HEAD
             "icon": {
                 "id": "play",
@@ -517,32 +673,148 @@
             ],
 =======
             "icon": { "id": "play", "color": "terminal.ansiCyan" }
+=======
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiGreen"
+            }
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         },
         {
-            "label": "Logger - Run Release",
+            "label": "Logger - Install Release (CMake)",
             "type": "process",
-            "command": "${workspaceFolder}/build/cmake/release/bin/Logger",
+            "command": "cmake",
+            "args": [
+                "--install",
+                "${workspaceFolder}/build/ubuntu/release",
+                "--config",
+                "Release",
+                "--prefix",
+                "${workspaceFolder}/dist/ubuntu/release"
+            ],
             "windows": {
-                "command": "${workspaceFolder}/build/cmake/release/bin/Logger.exe"
+                "args": [
+                    "--install",
+                    "${workspaceFolder}/build/windows/release",
+                    "--config",
+                    "Release",
+                    "--prefix",
+                    "${workspaceFolder}/dist/windows/release"
+                ]
+            },
+            "dependsOn": [
+                "Logger - Build Release (CMake)"
+            ],
+            "problemMatcher": [],
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiGreen"
+            }
+        },
+        {
+            "label": "Logger - Install Debug (Make, Linux / WSL only)",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "install-debug"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiYellow"
+            }
+        },
+        {
+            "label": "Logger - Install Release (Make, Linux / WSL only)",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "install-release"
+            ],
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "Write-Host 'Makefile targets are for Linux/WSL. Use the CMake tasks on Windows.'; exit 1"
+                ]
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "package",
+                "color": "terminal.ansiYellow"
+            }
+        },
+
+        // ── RUN ─────────────────────────────────────────────────────────
+        {
+            "label": "Logger - Run Sample Debug",
+            "type": "process",
+            "command": "${workspaceFolder}/build/ubuntu/debug/bin/LoggerSample",
+            "windows": {
+                "command": "${workspaceFolder}/build/windows/debug/bin/LoggerSample.exe"
             },
             "options": {
-                "cwd": "${workspaceFolder}/build/cmake/release/bin"
+                "cwd": "${workspaceFolder}/build/ubuntu/debug/bin"
             },
+<<<<<<< HEAD
             "dependsOn": ["Logger - Build Release (CMake)"],
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+            "dependsOn": [
+                "Logger - Build Debug (CMake)"
+            ],
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "presentation": {
                 "reveal": "always",
                 "panel": "shared"
             },
             "problemMatcher": [],
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
             "icon": {
                 "id": "play",
                 "color": "terminal.ansiCyan"
             }
+<<<<<<< HEAD
 =======
             "icon": { "id": "play", "color": "terminal.ansiCyan" }
 >>>>>>> 7bb3a40 (Logger portability: Use cmake and makefile instead of eclipse IDE)
+=======
+        },
+        {
+            "label": "Logger - Run Sample Release",
+            "type": "process",
+            "command": "${workspaceFolder}/build/ubuntu/release/bin/LoggerSample",
+            "windows": {
+                "command": "${workspaceFolder}/build/windows/release/bin/LoggerSample.exe"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/build/ubuntu/release/bin"
+            },
+            "dependsOn": [
+                "Logger - Build Release (CMake)"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": [],
+            "icon": {
+                "id": "play",
+                "color": "terminal.ansiCyan"
+            }
+>>>>>>> d3c29d9 (Logger portability: Build the logger as a library and organize code layout)
         }
     ]
 }
