@@ -1,6 +1,8 @@
 /*
  * timer.h
  *
+ * Internal helpers shared by the logger sources.
+ *
  *  Created on: Nov 5, 2022
  *      Author: hayouniaymen
  */
@@ -27,14 +29,7 @@
 
 # define __FILENAME__	(strrchr(__FILE__, '/') ? strrchr(__FILE__, '/') + 1 : __FILE__)
 
-/*
-** Global variables, the file descriptor to write on, and the log level.
-*/
-
-extern int g_log_lvl, g_log_fd;
-
+/* Returns a malloc'ed "HH:MM:SS" string (caller frees it). */
 char	*logger_get_time(void);
-int		logger_init_open_file(char *log_file);
-
 
 #endif /* INCLUDE_TIMER_H_ */

@@ -1,9 +1,9 @@
-# Makefile for the Logger library and its sample program (Linux, WSL, macOS).
+# Makefile for the Logger library and its sample programs (Linux, WSL, macOS).
 #
-#   make              build release (library + sample)
-#   make debug        build debug   (library + sample)
-#   make release      build release (library + sample)
-#   make test         build debug, run the sample and check its log output
+#   make              build release (static + shared library, samples)
+#   make debug        build debug   (static + shared library, samples)
+#   make release      build release (library + samples)
+#   make test         build debug, run the samples and the runtime reload test
 #   make install      build and install both configs to dist/ubuntu/{debug,release}
 #   make install-debug    build and install debug only
 #   make install-release  build and install release only
@@ -11,8 +11,11 @@
 #   make clean-dist   remove installed output (dist/)
 #
 # Output (per configuration <cfg> = debug | release):
-#   build/make/ubuntu/<cfg>/lib/libLogger.a     the library other projects link against
-#   build/make/ubuntu/<cfg>/bin/LoggerSample    the sample program from test/sample
+#   build/make/ubuntu/<cfg>/lib/libLogger.a     static library
+#   build/make/ubuntu/<cfg>/lib/libLogger.so    shared library
+#   build/make/ubuntu/<cfg>/bin/LoggerSample        sample (static)
+#   build/make/ubuntu/<cfg>/bin/LoggerSampleShared  sample (shared)
+#   build/make/ubuntu/<cfg>/bin/LoggerReloadTest    runtime reconfiguration test
 
 CC      ?= gcc
 DIST_PLATFORM ?= ubuntu
@@ -20,8 +23,11 @@ AR      ?= ar
 
 LIB_NAME    := Logger
 SAMPLE      := LoggerSample
+SAMPLE_SHARED := LoggerSampleShared
+RELOAD_TEST := LoggerReloadTest
 LIB_SRCS    := $(wildcard src/utils/*.c src/parser/*.c)
 SAMPLE_SRC  := test/sample/main.c
+RELOAD_SRC  := test/reload/reload_test.c
 HDRS        := $(wildcard include/*.h)
 
 BUILD_ROOT  := build/make/$(DIST_PLATFORM)
@@ -30,13 +36,21 @@ DEBUG_DIR   := $(BUILD_ROOT)/debug
 
 WARNINGS    := -Wall -Wextra
 CPPFLAGS    := -Iinclude
+PIC         := -fPIC -fvisibility=hidden
 RELEASE_OPT := -O2 -DNDEBUG
 DEBUG_OPT   := -g -O0 -DDEBUG
+LDLIBS      := -lpthread
 
 RELEASE_LIB    := $(RELEASE_DIR)/lib/lib$(LIB_NAME).a
+RELEASE_SO     := $(RELEASE_DIR)/lib/lib$(LIB_NAME).so
 DEBUG_LIB      := $(DEBUG_DIR)/lib/lib$(LIB_NAME).a
+DEBUG_SO       := $(DEBUG_DIR)/lib/lib$(LIB_NAME).so
 RELEASE_SAMPLE := $(RELEASE_DIR)/bin/$(SAMPLE)
 DEBUG_SAMPLE   := $(DEBUG_DIR)/bin/$(SAMPLE)
+RELEASE_SAMPLE_SHARED := $(RELEASE_DIR)/bin/$(SAMPLE_SHARED)
+DEBUG_SAMPLE_SHARED   := $(DEBUG_DIR)/bin/$(SAMPLE_SHARED)
+RELEASE_RELOAD := $(RELEASE_DIR)/bin/$(RELOAD_TEST)
+DEBUG_RELOAD   := $(DEBUG_DIR)/bin/$(RELOAD_TEST)
 
 RELEASE_OBJS := $(patsubst %.c,$(RELEASE_DIR)/obj/%.o,$(LIB_SRCS))
 DEBUG_OBJS   := $(patsubst %.c,$(DEBUG_DIR)/obj/%.o,$(LIB_SRCS))
@@ -47,20 +61,21 @@ DIST_ROOT := dist/$(DIST_PLATFORM)
 
 all: release
 
-release: $(RELEASE_SAMPLE)
+release: $(RELEASE_SAMPLE) $(RELEASE_SAMPLE_SHARED) $(RELEASE_RELOAD)
 
-debug: $(DEBUG_SAMPLE)
+debug: $(DEBUG_SAMPLE) $(DEBUG_SAMPLE_SHARED) $(DEBUG_RELOAD)
 
-# Object files: one rule per configuration.
+# Object files: one rule per configuration (position independent, so they
+# can go into both the static and the shared library).
 $(RELEASE_DIR)/obj/%.o: %.c $(HDRS)
 	@mkdir -p $(@D)
-	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) -c $< -o $@
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(PIC) -c $< -o $@
 
 $(DEBUG_DIR)/obj/%.o: %.c $(HDRS)
 	@mkdir -p $(@D)
-	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) -c $< -o $@
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(PIC) -c $< -o $@
 
-# Static library.
+# Static and shared libraries.
 $(RELEASE_LIB): $(RELEASE_OBJS)
 	@mkdir -p $(@D)
 	$(AR) rcs $@ $^
@@ -69,34 +84,63 @@ $(DEBUG_LIB): $(DEBUG_OBJS)
 	@mkdir -p $(@D)
 	$(AR) rcs $@ $^
 
-# Sample program, linked against the library.
+$(RELEASE_SO): $(RELEASE_OBJS)
+	@mkdir -p $(@D)
+	$(CC) -shared -o $@ $^ $(LDLIBS)
+
+$(DEBUG_SO): $(DEBUG_OBJS)
+	@mkdir -p $(@D)
+	$(CC) -shared -o $@ $^ $(LDLIBS)
+
+# Samples. The shared sample finds libLogger.so through its RPATH.
 $(RELEASE_SAMPLE): $(SAMPLE_SRC) $(RELEASE_LIB) $(HDRS)
 	@mkdir -p $(@D)/logs
-	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(SAMPLE_SRC) -L$(RELEASE_DIR)/lib -l$(LIB_NAME) -o $@
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(SAMPLE_SRC) $(RELEASE_LIB) $(LDLIBS) -o $@
 
 $(DEBUG_SAMPLE): $(SAMPLE_SRC) $(DEBUG_LIB) $(HDRS)
 	@mkdir -p $(@D)/logs
-	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(SAMPLE_SRC) -L$(DEBUG_DIR)/lib -l$(LIB_NAME) -o $@
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(SAMPLE_SRC) $(DEBUG_LIB) $(LDLIBS) -o $@
 
-# Run the sample from its bin directory (the app writes logs/ relative to CWD)
-# and verify that the expected log lines were produced.
+$(RELEASE_SAMPLE_SHARED): $(SAMPLE_SRC) $(RELEASE_SO) $(HDRS)
+	@mkdir -p $(@D)/logs
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(SAMPLE_SRC) -L$(RELEASE_DIR)/lib -lLogger \
+		-Wl,-rpath,'$$ORIGIN/../lib' -o $@
+
+$(DEBUG_SAMPLE_SHARED): $(SAMPLE_SRC) $(DEBUG_SO) $(HDRS)
+	@mkdir -p $(@D)/logs
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(SAMPLE_SRC) -L$(DEBUG_DIR)/lib -lLogger \
+		-Wl,-rpath,'$$ORIGIN/../lib' -o $@
+
+$(RELEASE_RELOAD): $(RELOAD_SRC) $(RELEASE_LIB) $(HDRS)
+	@mkdir -p $(@D)
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(RELOAD_SRC) $(RELEASE_LIB) $(LDLIBS) -o $@
+
+$(DEBUG_RELOAD): $(RELOAD_SRC) $(DEBUG_LIB) $(HDRS)
+	@mkdir -p $(@D)
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(RELOAD_SRC) $(DEBUG_LIB) $(LDLIBS) -o $@
+
+# Run the programs from their bin directory (the library writes logs/ and
+# reads logconfig.conf relative to the working directory) and verify output.
 test: debug
+	cp configs/logconfig.conf $(DEBUG_DIR)/bin/
 	cd $(DEBUG_DIR)/bin && ./$(SAMPLE) && grep -q "debug message" logs/output_logs.log
+	cd $(DEBUG_DIR)/bin && ./$(SAMPLE_SHARED)
+	cd $(DEBUG_DIR)/bin && ./$(RELOAD_TEST)
 	@echo "test passed"
 
 # Install into dist/<platform>/<cfg>. Only runs after the build has succeeded.
 install: install-release install-debug
 
-install-release: $(RELEASE_SAMPLE)
+install-release: release
 	mkdir -p $(DIST_ROOT)/release/lib $(DIST_ROOT)/release/include/Logger $(DIST_ROOT)/release/bin
-	cp $(RELEASE_LIB) $(DIST_ROOT)/release/lib/
+	cp $(RELEASE_LIB) $(RELEASE_SO) $(DIST_ROOT)/release/lib/
 	cp include/*.h $(DIST_ROOT)/release/include/Logger/
 	cp $(RELEASE_SAMPLE) $(DIST_ROOT)/release/bin/
 	@echo "installed to $(DIST_ROOT)/release"
 
-install-debug: $(DEBUG_SAMPLE)
+install-debug: debug
 	mkdir -p $(DIST_ROOT)/debug/lib $(DIST_ROOT)/debug/include/Logger $(DIST_ROOT)/debug/bin
-	cp $(DEBUG_LIB) $(DIST_ROOT)/debug/lib/
+	cp $(DEBUG_LIB) $(DEBUG_SO) $(DIST_ROOT)/debug/lib/
 	cp include/*.h $(DIST_ROOT)/debug/include/Logger/
 	cp $(DEBUG_SAMPLE) $(DIST_ROOT)/debug/bin/
 	@echo "installed to $(DIST_ROOT)/debug"
