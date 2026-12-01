@@ -4,11 +4,12 @@
 #   windows  -> Windows Debug and Release builds (runs after test)
 #   linux    -> Linux Debug and Release builds (runs after test)
 
-name: CI
+name: Logger Main CI
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "master", "feature/*", "hotfix/*" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:
