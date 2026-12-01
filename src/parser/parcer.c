@@ -7,7 +7,6 @@
 
 #include <parser.h>
 
-struct config_struct config;
 
 int read_int_from_config_line(char* config_line) {
     char prm_name[MAX_CONFIG_VARIABLE_LEN];

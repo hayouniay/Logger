@@ -17,8 +17,8 @@ jobs:
         uses: ./.github/actions/cmake-build
         with:
           build_type: Debug
-          build_dir: build/cmake/debug
+          build_dir: build/ubuntu/debug
 
       - name: Run tests
         shell: bash
-        run: ctest --test-dir build/cmake/debug -C Debug --output-on-failure
+        run: ctest --test-dir build/ubuntu/debug -C Debug --output-on-failure

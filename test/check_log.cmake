@@ -1,4 +1,4 @@
-# Verifies that the Logger application wrote the expected lines to its log file.
+# Verifies that the sample program wrote the expected lines to its log file.
 #
 # Usage: cmake -DLOG_FILE=<path/to/output_logs.log> -P check_log.cmake
 

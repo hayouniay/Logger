@@ -10,6 +10,10 @@ inputs:
   build_dir:
     description: Build directory, relative to the repository root
     required: true
+  dist_dir:
+    description: Install prefix (for example dist/ubuntu/debug). Leave empty to skip installing.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -21,3 +25,8 @@ runs:
     - name: Build
       shell: bash
       run: cmake --build "${{ inputs.build_dir }}" --config ${{ inputs.build_type }} --parallel
+
+    - name: Install to dist
+      if: inputs.dist_dir != ''
+      shell: bash
+      run: cmake --install "${{ inputs.build_dir }}" --config ${{ inputs.build_type }} --prefix "${{ inputs.dist_dir }}"

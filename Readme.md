@@ -1,6 +1,26 @@
 # C Logger API
 Logger project ported to VS Code with CMake, a Makefile and GitHub Actions.
 
+## Using the library in your project
+
+Logger builds as a static library (`Logger`) with its headers in `include/`.
+
+CMake, from an installed copy (`cmake --install build/ubuntu/release --prefix <dir>`):
+```cmake
+find_package(Logger 1.0 REQUIRED)
+target_link_libraries(my_app PRIVATE Logger::Logger)
+```
+
+CMake, as a subdirectory or via `FetchContent`:
+```cmake
+add_subdirectory(path/to/Logger)
+target_link_libraries(my_app PRIVATE Logger::Logger)
+```
+
+Makefile / plain gcc: add `-I<Logger>/include` and link `build/make/ubuntu/release/lib/libLogger.a`.
+
+The sample program in `test/sample/main.c` shows typical usage.
+
 ## Building
 
 Requirements:
@@ -13,16 +33,17 @@ Install the recommended extensions, then use **Terminal > Run Task**:
 
 - `CMake: build Debug` / `CMake: build Release` (default build task)
 - `CMake: test Debug` runs the CTest suite
-- `Run Debug` / `Run Release` starts the application from `build/cmake/<config>/bin`
+- `Logger - Run Sample Debug` / `Logger - Run Sample Release` start `LoggerSample` from `build/ubuntu/<buildtype>/bin` (Linux) or `build/windows/<buildtype>/bin` (Windows)
+- `Logger - Install Release to ./install` installs the library and headers for other projects
 - `Make: build Debug` / `Make: build Release` use the Makefile (Linux/WSL only)
 - `Clean` removes `build/`
 
 ### Command line
 CMake (Linux, macOS, Windows):
 ```
-cmake -S . -B build/cmake/debug -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/cmake/debug --config Debug
-ctest --test-dir build/cmake/debug -C Debug --output-on-failure
+cmake -S . -B build/ubuntu/debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/ubuntu/debug --config Debug
+ctest --test-dir build/ubuntu/debug -C Debug --output-on-failure
 ```
 
 Makefile (Linux, WSL, macOS):

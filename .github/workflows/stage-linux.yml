@@ -17,13 +17,14 @@ jobs:
         uses: ./.github/actions/cmake-build
         with:
           build_type: Debug
-          build_dir: build/cmake/debug
+          build_dir: build/ubuntu/debug
+          dist_dir: dist/ubuntu/debug
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: logger-linux-debug
-          path: build/cmake/debug/bin/
+          path: dist/ubuntu/debug/
           if-no-files-found: error
 
   linux-release:
@@ -37,11 +38,12 @@ jobs:
         uses: ./.github/actions/cmake-build
         with:
           build_type: Release
-          build_dir: build/cmake/release
+          build_dir: build/ubuntu/release
+          dist_dir: dist/ubuntu/release
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: logger-linux-release
-          path: build/cmake/release/bin/
+          path: dist/ubuntu/release/
           if-no-files-found: error

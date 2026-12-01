@@ -17,13 +17,14 @@ jobs:
         uses: ./.github/actions/cmake-build
         with:
           build_type: Debug
-          build_dir: build/cmake/debug
+          build_dir: build/windows/debug
+          dist_dir: dist/windows/debug
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: logger-windows-debug
-          path: build/cmake/debug/bin/
+          path: dist/windows/debug/
           if-no-files-found: error
 
   windows-release:
@@ -37,11 +38,12 @@ jobs:
         uses: ./.github/actions/cmake-build
         with:
           build_type: Release
-          build_dir: build/cmake/release
+          build_dir: build/windows/release
+          dist_dir: dist/windows/release
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: logger-windows-release
-          path: build/cmake/release/bin/
+          path: dist/windows/release/
           if-no-files-found: error
