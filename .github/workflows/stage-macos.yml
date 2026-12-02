@@ -1,0 +1,53 @@
+# Stage: macOS. Debug and Release jobs. The Debug job also runs the CTest suite.
+
+name: Stage - macOS
+
+on:
+  workflow_call:
+
+jobs:
+  macos-debug:
+    name: macOS (Debug)
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Debug
+        uses: ./.github/actions/cmake-build
+        with:
+          build_type: Debug
+          build_dir: build/macos/debug
+          dist_dir: dist/macos/debug
+
+      - name: Run tests
+        shell: bash
+        run: ctest --test-dir build/macos/debug -C Debug --output-on-failure
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: logger-macos-debug
+          path: dist/macos/debug/
+          if-no-files-found: error
+
+  macos-release:
+    name: macOS (Release)
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Release
+        uses: ./.github/actions/cmake-build
+        with:
+          build_type: Release
+          build_dir: build/macos/release
+          dist_dir: dist/macos/release
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: logger-macos-release
+          path: dist/macos/release/
+          if-no-files-found: error

@@ -20,6 +20,10 @@ jobs:
           build_dir: build/windows/debug
           dist_dir: dist/windows/debug
 
+      - name: Run tests
+        shell: bash
+        run: ctest --test-dir build/windows/debug -C Debug --output-on-failure
+
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:

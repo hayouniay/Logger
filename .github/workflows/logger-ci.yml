@@ -1,0 +1,38 @@
+# Main CI pipeline. Each stage is a reusable workflow in this repository.
+#
+#   test     (Linux, Debug: build + CTest)   -- runs first
+#   linux    (release job, debug job)        -- starts after test
+#   windows  (release job, debug job)        -- starts after test
+#   macos    (release job, debug job)        -- starts after test
+#
+# The three platform stages run in parallel with each other, once test passes.
+
+name: Logger Main CI
+
+on:
+  push:
+    branches: [ "master", "feature/*", "hotfix/*" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test stage
+    uses: ./.github/workflows/stage-test.yml
+
+  linux:
+    name: Linux stage
+    needs: test
+    uses: ./.github/workflows/stage-linux.yml
+
+  windows:
+    name: Windows stage
+    needs: test
+    uses: ./.github/workflows/stage-windows.yml
+
+  macos:
+    name: macOS stage
+    needs: test
+    uses: ./.github/workflows/stage-macos.yml

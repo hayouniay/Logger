@@ -2,8 +2,8 @@
  * compat.h
  *
  * Thin portability layer. Linux/macOS (glibc/BSD libc) provide asprintf,
- * vasprintf, dprintf, open and close. MSVC and MinGW do not provide all of
- * them, so minimal equivalents are supplied here for Windows builds.
+ * vasprintf, dprintf, open, write and close. MSVC and MinGW do not provide all
+ * of them, so minimal equivalents are supplied here for Windows builds.
  */
 
 #ifndef COMPAT_H_
@@ -65,6 +65,11 @@ static int compat_dprintf(int fd, const char *fmt, ...)
 	return n;
 }
 
+static int compat_write(int fd, const void *buf, size_t n)
+{
+	return _write(fd, buf, (unsigned int)n);
+}
+
 #define compat_open(path, flags, mode) _open((path), (flags), (mode))
 #define compat_close(fd) _close(fd)
 
@@ -76,6 +81,7 @@ static int compat_dprintf(int fd, const char *fmt, ...)
 #define compat_vasprintf vasprintf
 #define compat_asprintf asprintf
 #define compat_dprintf dprintf
+#define compat_write(fd, buf, n) write((fd), (buf), (n))
 #define compat_open open
 #define compat_close close
 
