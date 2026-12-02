@@ -64,6 +64,8 @@ LOGGER_API int	logger_get_level(void);
 
 LOGGER_API int	logger_close(void);
 
+LOGGER_API int	logger_process_pending_signal(void);
+
 /*
 ** Writing messages.
 */

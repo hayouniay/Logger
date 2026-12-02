@@ -1,3 +1,4 @@
+
 /*
  * logger.c
  *
@@ -14,9 +15,12 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <sys/stat.h>
+#include <signal.h>
+#include <errno.h>
 
 #ifdef _WIN32
 # ifndef WIN32_LEAN_AND_MEAN
@@ -26,29 +30,61 @@
 #  define NOMINMAX
 # endif
 # include <windows.h>
+# include <process.h>
+
 static SRWLOCK g_lock = SRWLOCK_INIT;
-# define LOCK()		AcquireSRWLockExclusive(&g_lock)
-# define UNLOCK()	ReleaseSRWLockExclusive(&g_lock)
+# define LOCK()				AcquireSRWLockExclusive(&g_lock)
+# define UNLOCK()			ReleaseSRWLockExclusive(&g_lock)
+# define LOGGER_GET_PID() 	((unsigned long long)_getpid())
+
 #else
 # include <pthread.h>
+# include <unistd.h>
+# include <fcntl.h>
+
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
-# define LOCK()		pthread_mutex_lock(&g_lock)
-# define UNLOCK()	pthread_mutex_unlock(&g_lock)
+# define LOCK()				pthread_mutex_lock(&g_lock)
+# define UNLOCK()			pthread_mutex_unlock(&g_lock)
+# define LOGGER_GET_PID() 	((unsigned long long)getpid())
+
+static volatile sig_atomic_t g_pending_signal = 0;
+
+static void logger_signal_handler(int signum)
+{
+    g_pending_signal = signum;
+}
+
+static void logger_install_signal_handlers(void)
+{
+    struct sigaction sa;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = logger_signal_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
+}
 #endif
 
 #include <logger.h>
 #include "logcfg.h"
 
+/* ---------------------------------------------------------------------------
+ * Logger state
+ * ------------------------------------------------------------------------- */
+
 static struct {
-	int			initialized;
-	logcfg_t	cfg;
-	int			has_config;			/* 1 when set up from a config file */
-	char		config_path[LOGGER_PATH_MAX];
-	time_t		last_check;			/* last automatic check of the file */
-	time_t		stamp_mtime;		/* file state at the last load */
-	long long	stamp_size;
-	int			fd;					/* log file descriptor, -1 when closed */
-	long long	cur_size;			/* bytes in the current log file */
+	int         initialized;
+	logcfg_t    cfg;
+	int         has_config;
+	char        config_path[LOGGER_PATH_MAX];
+	time_t      last_check;
+	time_t      stamp_mtime;
+	long long   stamp_size;
+	int         fd;
+	long long   cur_size;
 } g = { 0, { 0 }, 0, "", 0, 0, 0, -1, 0 };
 
 /* ---------------------------------------------------------------------------
@@ -89,25 +125,39 @@ static void close_file_locked(void)
 	g.cur_size = 0;
 }
 
-/* file -> file.1 -> file.2 ... file.N (the oldest is dropped). */
+/* Synchronize pending file data to storage. */
+static int sync_file_locked(void)
+{
+	if (g.fd < 0)
+		return -1;
+
+#ifdef _WIN32
+	return _commit(g.fd);
+#else
+	return fsync(g.fd);
+#endif
+}
+
+/* file -> file.1 -> file.2 ... file.N */
 static void rotate_locked(void)
 {
 	char from[LOGGER_PATH_MAX + 16];
 	char to[LOGGER_PATH_MAX + 16];
-	int i, n = g.cfg.max_backup_files;
+	int i;
+	int n = g.cfg.max_backup_files;
 
 	close_file_locked();
 	if (n <= 0) {
 		remove(g.cfg.file);
 	} else {
-		snprintf(to, sizeof to, "%s.%d", g.cfg.file, n);
+		snprintf(to, sizeof(to), "%s.%d", g.cfg.file, n);
 		remove(to);
-		for (i = n - 1; i >= 1; i--) {
-			snprintf(from, sizeof from, "%s.%d", g.cfg.file, i);
-			snprintf(to, sizeof to, "%s.%d", g.cfg.file, i + 1);
-			rename(from, to);	/* may not exist yet: ignore errors */
+		for (i = n - 1; i >= 1; --i) {
+			snprintf(from, sizeof(from), "%s.%d", g.cfg.file, i);
+			snprintf(to, sizeof(to), "%s.%d", g.cfg.file, i + 1);
+			rename(from, to);
 		}
-		snprintf(to, sizeof to, "%s.1", g.cfg.file);
+		snprintf(to, sizeof(to), "%s.1", g.cfg.file);
 		remove(to);
 		rename(g.cfg.file, to);
 	}
@@ -124,8 +174,9 @@ static void emit_locked(const char *line, size_t len)
 	}
 	if (g.cfg.to_file) {
 		if (g.cfg.max_file_size > 0 && g.cur_size > 0 &&
-				g.cur_size + (long long)len > g.cfg.max_file_size)
+				g.cur_size + (long long)len > g.cfg.max_file_size) {
 			rotate_locked();
+		}
 		if (g.fd >= 0 && compat_write(g.fd, line, len) >= 0)
 			g.cur_size += (long long)len;
 	}
@@ -153,16 +204,19 @@ static int reload_locked(int force)
 		return 0;
 
 	logcfg_defaults(&next);
-	g.stamp_mtime = mtime;
-	g.stamp_size = size;
 	if (logcfg_load(g.config_path, &next) < 0)
 		return -1;
+
+	g.stamp_mtime = mtime;
+	g.stamp_size = size;
 
 	if (strcmp(g.cfg.file, next.file) != 0 || !next.to_file)
 		close_file_locked();
 	g.cfg = next;
-	if (g.cfg.to_file)
-		open_file_locked();
+
+	if (g.cfg.to_file && open_file_locked() < 0)
+		return -1;
+
 	return 1;
 }
 
@@ -188,50 +242,121 @@ static void auto_reload_locked(void)
 static const char *level_name(int level)
 {
 	switch (level) {
-	case LOG_FATAL: return "FATAL";
-	case LOG_ERROR: return "ERROR";
-	case LOG_WARN:  return "WARNING";
-	case LOG_INFO:  return "INFO";
-	case LOG_DEBUG: return "DEBUG";
-	case LOG_TRACE: return "TRACE";
-	default:        return "OFF";
+	case LOG_FATAL: return "critical";
+	case LOG_ERROR: return "error";
+	case LOG_WARN:  return "warning";
+	case LOG_INFO:  return "info";
+	case LOG_DEBUG: return "debug";
+	case LOG_TRACE: return "trace";
+	default:        return "off";
 	}
 }
 
 static void write_locked(int level, const char *file, int line,
 		const char *fmt, va_list ap)
 {
-	char *msg = NULL, *out = NULL, *t;
-	char fname[24];
+	char *msg = NULL;
+	char *out = NULL;
+	const char *base;
+	char fname[32];
+	char timestamp[64];
 	size_t len;
+	struct timespec ts;
+	struct tm tm_now;
+	struct tm *tm_ptr;
+	long microseconds;
 
 	if (!g.initialized || level <= LOG_OFF || level > g.cfg.level)
 		return;
 
-	/* Keep the last 19 characters of long paths, marked with '+'. */
-	len = strlen(file);
-	if (len >= 20)
-		snprintf(fname, sizeof fname, "+%s", file + len - 19);
-	else
-		snprintf(fname, sizeof fname, "%s", file);
+	base = strrchr(file, '/');
 
-	t = logger_get_time();
+#ifdef _WIN32
+    {
+		const char *backslash = strrchr(file, '\\');
+		if (backslash != NULL && (base == NULL || backslash > base))
+			base = backslash;
+	}
+#endif
+
+	base = base ? base + 1 : file;
+	len = strlen(base);
+
+	if (len >= sizeof(fname)) {
+		snprintf(fname, sizeof(fname), "%s", base + len - (sizeof(fname) - 1));
+	} else {
+		snprintf(fname, sizeof(fname), "%s", base);
+	}
+
+#ifdef _WIN32
+	{
+		FILETIME ft;
+		ULARGE_INTEGER ticks;
+        GetSystemTimeAsFileTime(&ft);
+
+		ticks.LowPart = ft.dwLowDateTime;
+		ticks.HighPart = ft.dwHighDateTime;
+		ticks.QuadPart -= 116444736000000000ULL;
+
+		ts.tv_sec = (time_t)(ticks.QuadPart / 10000000ULL);
+		ts.tv_nsec = (long)((ticks.QuadPart % 10000000ULL) * 100);
+	}
+#else
+	if (clock_gettime(CLOCK_REALTIME, &ts) != 0) {
+		ts.tv_sec = time(NULL);
+		ts.tv_nsec = 0;
+	}
+#endif
+
+	tm_ptr = localtime(&ts.tv_sec);
+
+	if (tm_ptr != NULL) {
+		tm_now = *tm_ptr;
+		microseconds = ts.tv_nsec / 1000;
+		snprintf(timestamp, sizeof(timestamp), "%04d-%02d-%02d %02d:%02d:%02d.%06ld",
+				 tm_now.tm_year + 1900,
+				 tm_now.tm_mon + 1,
+				 tm_now.tm_mday,
+				 tm_now.tm_hour,
+				 tm_now.tm_min,
+				 tm_now.tm_sec,
+				 microseconds);
+	} else {
+		snprintf(timestamp, sizeof(timestamp),"0000-00-00 00:00:00.000000");
+	}
+
 	if (compat_vasprintf(&msg, fmt, ap) < 0)
 		msg = NULL;
-	if (compat_asprintf(&out, "[%s] [%s] [%s: %3d]- %s\n",
-			t ? t : "--:--:--", level_name(level), fname, line,
-			msg ? msg : "") >= 0)
+
+	if (compat_asprintf(&out, "[%s | %-9s | P.%-5llu | %-31s | %4d | %s\n",
+			 timestamp, level_name(level), LOGGER_GET_PID(), fname, line, msg ? msg : "") >= 0) {
 		emit_locked(out, strlen(out));
+	}
 
 	free(out);
 	free(msg);
-	free(t);
 }
 
-static void marker_locked(const char *text)
+/* Session messages use the regular formatter. */
+static void session_log_locked(int level, const char *fmt, ...)
 {
-	if (g.cfg.level != LOG_OFF)
-		emit_locked(text, strlen(text));
+	va_list ap;
+
+	va_start(ap, fmt);
+	write_locked(level, __FILE__, __LINE__, fmt, ap);
+	va_end(ap);
+}
+
+static void session_start_locked(void)
+{
+	session_log_locked(LOG_FATAL, "=====================================================");
+    session_log_locked(LOG_INFO, "Started log file \"%s\"", g.cfg.file);
+}
+
+static void session_end_locked(void)
+{
+    session_log_locked(LOG_INFO, "Ended log file \"%s\"", g.cfg.file);
+    session_log_locked(LOG_FATAL, "=====================================================");
 }
 
 /* ---------------------------------------------------------------------------
@@ -247,7 +372,7 @@ int logger_init(int level, const char *log_file)
 	logcfg_defaults(&g.cfg);
 	g.cfg.level = (level >= LOG_OFF && level <= LOG_TRACE) ? level : LOG_OFF;
 	if (log_file != NULL)
-		snprintf(g.cfg.file, sizeof g.cfg.file, "%s", log_file);
+		snprintf(g.cfg.file, sizeof(g.cfg.file), "%s", log_file);
 	g.cfg.to_file = 1;
 	g.cfg.to_console = 0;
 	g.cfg.reload_interval = 0;
@@ -255,8 +380,17 @@ int logger_init(int level, const char *log_file)
 
 	ret = open_file_locked();
 	g.initialized = (ret == 0);
+
+#ifndef _WIN32
+	if (ret == 0) {
+		g_pending_signal = 0;
+		logger_install_signal_handlers();
+	}
+#endif
+
 	if (ret == 0)
-		marker_locked("\n>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> NEW INSTANCE OF THE APPLICATION\n");
+		session_start_locked();
+
 	UNLOCK();
 	return ret;
 }
@@ -281,15 +415,30 @@ int logger_init_from_config(const char *config_file)
 	LOCK();
 	close_file_locked();
 	g.cfg = next;
-	snprintf(g.config_path, sizeof g.config_path, "%s", config_file);
+
+	snprintf(g.config_path, sizeof(g.config_path), "%s", config_file);
+
 	g.has_config = 1;
 	g.stamp_mtime = mtime;
 	g.stamp_size = size;
 	g.last_check = time(NULL);
 	g.initialized = 1;
-	if (g.cfg.to_file && open_file_locked() < 0)
+
+	if (g.cfg.to_file && open_file_locked() < 0) {
+		g.initialized = 0;
+
 		fprintf(stderr, "logger: cannot open log file '%s'\n", g.cfg.file);
-	marker_locked("\n>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> NEW INSTANCE OF THE APPLICATION\n");
+
+		UNLOCK();
+		return -1;
+	}
+
+#ifndef _WIN32
+	g_pending_signal = 0;
+	logger_install_signal_handlers();
+#endif
+
+	session_start_locked();
 	UNLOCK();
 	return 0;
 }
@@ -324,15 +473,88 @@ int logger_get_level(void)
 
 int logger_close(void)
 {
+	int sync_result = 0;
+
 	LOCK();
-	if (g.initialized)
-		marker_locked("END OF THE APPLICATION INSTANCE\n<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<\n");
+
+	if (g.initialized) {
+		session_end_locked();
+
+		if (g.cfg.to_file && g.fd >= 0)
+			sync_result = sync_file_locked();
+
+		close_file_locked();
+
+		g.initialized = 0;
+		g.has_config = 0;
+	}
+
+	UNLOCK();
+
+	return sync_result == 0 ? 0 : -1;
+}
+
+#ifndef _WIN32
+/*
+ * Call periodically from normal application execution.
+ * Never call this function from a signal handler.
+ *
+ * Returns 1 if a pending signal was handled, otherwise 0.
+ */
+int logger_process_pending_signal(void)
+{
+	sig_atomic_t signum;
+	const char *name = "UNKNOWN";
+	int sync_result = 0;
+
+	LOCK();
+	signum = g_pending_signal;
+
+	if (signum == 0 || !g.initialized) {
+		UNLOCK();
+		return 0;
+	}
+
+	g_pending_signal = 0;
+
+	switch (signum) {
+	case SIGINT:  name = "SIGINT";  break;
+	case SIGTERM: name = "SIGTERM"; break;
+#ifdef SIGHUP
+	case SIGHUP:  name = "SIGHUP";  break;
+#endif
+#ifdef SIGQUIT
+	case SIGQUIT: name = "SIGQUIT"; break;
+#endif
+	}
+
+    /*
+     * Write the termination reason first.
+     * Then synchronize it to storage before reporting success.
+     */
+	session_log_locked(LOG_FATAL, "Session terminated by signal %d (%s).", (int)signum, name);
+
+	if (g.cfg.to_file && g.fd >= 0)
+		sync_result = sync_file_locked();
+
+    if (sync_result == 0) {
+		session_log_locked(LOG_INFO, "Log saved.");
+		session_end_locked();
+
+		if (g.cfg.to_file && g.fd >= 0)
+			sync_result = sync_file_locked();
+	} else {
+		session_log_locked(LOG_ERROR, "Failed to synchronize log file: %s", strerror(errno));
+		session_end_locked();
+	}
+
 	close_file_locked();
 	g.initialized = 0;
 	g.has_config = 0;
 	UNLOCK();
-	return 0;
+	return 1;
 }
+#endif
 
 void logger_write(int level, const char *file, int line, const char *fmt, ...)
 {
