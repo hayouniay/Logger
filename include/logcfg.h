@@ -7,17 +7,32 @@
 #ifndef LOGCFG_H_
 #define LOGCFG_H_
 
-#define LOGGER_PATH_MAX 512
+#define LOGGER_PATH_MAX		512
+#define LOGGER_IDENT_MAX	64
+#define LOGGER_MAX_MODULES	32
+#define LOGGER_MODULE_MAX	64
 
 typedef struct logcfg {
-	int			level;			/* LOG_* */
-	int			to_file;		/* 1 = write to the log file */
-	int			to_console;		/* 1 = write to the console */
-	int			console_stdout;	/* 1 = stdout, 0 = stderr */
+	int			level;				/* LOG_* */
+	int			to_file;			/* 1 = write to the log file */
+	int			to_console;			/* 1 = write to the console */
+	int			to_syslog;			/* 1 = send to syslog (POSIX only) */
+	int			console_stdout;		/* 1 = stdout, 0 = stderr */
+	int			json;				/* 1 = JSON lines, 0 = text */
 	char		file[LOGGER_PATH_MAX];
-	long long	max_file_size;	/* bytes, 0 = never rotate */
+	char		syslog_ident[LOGGER_IDENT_MAX];
+	long long	max_file_size;		/* bytes, 0 = never rotate by size */
 	int			max_backup_files;
+	int			rotate_daily;		/* 1 = rotate when the day changes */
 	int			reload_interval;	/* seconds, 0 = no automatic check */
+	int			reload_on_sighup;	/* 1 = SIGHUP triggers a reload (POSIX) */
+	int			async;				/* 1 = write from a background thread */
+	int			async_queue_size;	/* messages; excess is dropped */
+	int			nmod;
+	struct {
+		char	name[LOGGER_MODULE_MAX];	/* source file, with or without extension */
+		int		level;
+	} mod[LOGGER_MAX_MODULES];
 } logcfg_t;
 
 /* Fills c with the default settings. */

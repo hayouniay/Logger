@@ -1,8 +1,14 @@
 # Main CI pipeline. Each stage is a reusable workflow in this repository.
 #
-#   test     -> Linux Debug build, run CTest
-#   windows  -> Windows Debug and Release builds (runs after test)
-#   linux    -> Linux Debug and Release builds (runs after test)
+# test (Linux, Debug: build + CTest)
+#                  |
+#                  |___ linux    (release job, debug job)
+#                  |
+#                  |___ windows  (release job, debug job)
+#                  |
+#                  |___ macos    (release job, debug job)
+#
+# The three build stages start only when the test stage has passed.
 
 name: Logger Main CI
 
@@ -19,12 +25,17 @@ jobs:
     name: Test stage
     uses: ./.github/workflows/stage-test.yml
 
+  linux:
+    name: Linux stage
+    needs: test
+    uses: ./.github/workflows/stage-linux.yml
+
   windows:
     name: Windows stage
     needs: test
     uses: ./.github/workflows/stage-windows.yml
 
-  linux:
-    name: Linux stage
+  macos:
+    name: macOS stage
     needs: test
-    uses: ./.github/workflows/stage-linux.yml
+    uses: ./.github/workflows/stage-macos.yml

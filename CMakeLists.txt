@@ -39,7 +39,7 @@ set(LOGGER_SOURCES
     src/utils/logger.c
     src/utils/logcfg.c
     src/utils/timer.c
-    src/parser/parcer.c)
+    src/utils/sink_syslog.c)
 
 # Settings shared by the static and the shared library.
 function(logger_configure_library tgt)
@@ -108,9 +108,9 @@ if(LOGGER_BUILD_SHARED)
     endif()
 endif()
 
-# The library writes logs/ relative to the working directory, and the sample
-# reads logconfig.conf from there: both are prepared in the bin directory.
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/bin/logs")
+# The sample reads logconfig.conf from its working directory (bin). The log
+# directory is NOT created here: the logger creates it at launch, and the tests
+# check that.
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/configs/logconfig.conf"
      DESTINATION "${CMAKE_BINARY_DIR}/bin")
 
@@ -120,9 +120,11 @@ file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/configs/logconfig.conf"
 if(BUILD_TESTING)
     add_executable(LoggerReloadTest test/reload/reload_test.c)
     target_link_libraries(LoggerReloadTest PRIVATE Logger::Logger)
+    add_executable(LoggerRuntimeTest test/runtime/runtime_test.c)
+    target_link_libraries(LoggerRuntimeTest PRIVATE Logger::Logger)
 
     add_test(NAME logger_sample_runs
-        COMMAND $<TARGET_FILE:LoggerSample>
+        COMMAND $<TARGET_FILE:LoggerSample> --once
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
     add_test(NAME logger_sample_writes_log
@@ -135,9 +137,13 @@ if(BUILD_TESTING)
         COMMAND $<TARGET_FILE:LoggerReloadTest>
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
+    add_test(NAME logger_runtime_features
+        COMMAND $<TARGET_FILE:LoggerRuntimeTest>
+        WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
     if(LOGGER_BUILD_SHARED)
         add_test(NAME logger_shared_sample_runs
-            COMMAND $<TARGET_FILE:LoggerSampleShared>
+            COMMAND $<TARGET_FILE:LoggerSampleShared> --once
             WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     endif()
 endif()

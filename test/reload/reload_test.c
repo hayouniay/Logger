@@ -87,7 +87,10 @@ int main(void)
 
 	CHECK(exists(b1), "rotated file .1 must exist");
 	CHECK(exists(b2), "rotated file .2 must exist");
-	CHECK(count_in(LOG, "rotation line 39") == 1, "last line must be in the current file");
+	/* The session footer written by logger_close() can rotate the last message
+	** into a backup, so look for it in every retained file. */
+	CHECK(count_in(LOG, "rotation line 39") + count_in(b1, "rotation line 39") +
+			count_in(b2, "rotation line 39") == 1, "last line must be retained");
 	CHECK(count_in(LOG, "rotation line 0") + count_in(b1, "rotation line 0") +
 			count_in(b2, "rotation line 0") == 0, "oldest lines must be dropped");
 

@@ -25,9 +25,11 @@ LIB_NAME    := Logger
 SAMPLE      := LoggerSample
 SAMPLE_SHARED := LoggerSampleShared
 RELOAD_TEST := LoggerReloadTest
-LIB_SRCS    := $(wildcard src/utils/*.c src/parser/*.c)
+RUNTIME_TEST := LoggerRuntimeTest
+LIB_SRCS    := $(wildcard src/utils/*.c)
 SAMPLE_SRC  := test/sample/main.c
 RELOAD_SRC  := test/reload/reload_test.c
+RUNTIME_SRC := test/runtime/runtime_test.c
 HDRS        := $(wildcard include/*.h)
 
 BUILD_ROOT  := build/make/$(DIST_PLATFORM)
@@ -51,6 +53,8 @@ RELEASE_SAMPLE_SHARED := $(RELEASE_DIR)/bin/$(SAMPLE_SHARED)
 DEBUG_SAMPLE_SHARED   := $(DEBUG_DIR)/bin/$(SAMPLE_SHARED)
 RELEASE_RELOAD := $(RELEASE_DIR)/bin/$(RELOAD_TEST)
 DEBUG_RELOAD   := $(DEBUG_DIR)/bin/$(RELOAD_TEST)
+RELEASE_RUNTIME := $(RELEASE_DIR)/bin/$(RUNTIME_TEST)
+DEBUG_RUNTIME   := $(DEBUG_DIR)/bin/$(RUNTIME_TEST)
 
 RELEASE_OBJS := $(patsubst %.c,$(RELEASE_DIR)/obj/%.o,$(LIB_SRCS))
 DEBUG_OBJS   := $(patsubst %.c,$(DEBUG_DIR)/obj/%.o,$(LIB_SRCS))
@@ -61,9 +65,9 @@ DIST_ROOT := dist/$(DIST_PLATFORM)
 
 all: release
 
-release: $(RELEASE_SAMPLE) $(RELEASE_SAMPLE_SHARED) $(RELEASE_RELOAD)
+release: $(RELEASE_SAMPLE) $(RELEASE_SAMPLE_SHARED) $(RELEASE_RELOAD) $(RELEASE_RUNTIME)
 
-debug: $(DEBUG_SAMPLE) $(DEBUG_SAMPLE_SHARED) $(DEBUG_RELOAD)
+debug: $(DEBUG_SAMPLE) $(DEBUG_SAMPLE_SHARED) $(DEBUG_RELOAD) $(DEBUG_RUNTIME)
 
 # Object files: one rule per configuration (position independent, so they
 # can go into both the static and the shared library).
@@ -94,20 +98,20 @@ $(DEBUG_SO): $(DEBUG_OBJS)
 
 # Samples. The shared sample finds libLogger.so through its RPATH.
 $(RELEASE_SAMPLE): $(SAMPLE_SRC) $(RELEASE_LIB) $(HDRS)
-	@mkdir -p $(@D)/logs
+	@mkdir -p $(@D)
 	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(SAMPLE_SRC) $(RELEASE_LIB) $(LDLIBS) -o $@
 
 $(DEBUG_SAMPLE): $(SAMPLE_SRC) $(DEBUG_LIB) $(HDRS)
-	@mkdir -p $(@D)/logs
+	@mkdir -p $(@D)
 	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(SAMPLE_SRC) $(DEBUG_LIB) $(LDLIBS) -o $@
 
 $(RELEASE_SAMPLE_SHARED): $(SAMPLE_SRC) $(RELEASE_SO) $(HDRS)
-	@mkdir -p $(@D)/logs
+	@mkdir -p $(@D)
 	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(SAMPLE_SRC) -L$(RELEASE_DIR)/lib -lLogger \
 		-Wl,-rpath,'$$ORIGIN/../lib' -o $@
 
 $(DEBUG_SAMPLE_SHARED): $(SAMPLE_SRC) $(DEBUG_SO) $(HDRS)
-	@mkdir -p $(@D)/logs
+	@mkdir -p $(@D)
 	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(SAMPLE_SRC) -L$(DEBUG_DIR)/lib -lLogger \
 		-Wl,-rpath,'$$ORIGIN/../lib' -o $@
 
@@ -119,13 +123,23 @@ $(DEBUG_RELOAD): $(RELOAD_SRC) $(DEBUG_LIB) $(HDRS)
 	@mkdir -p $(@D)
 	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(RELOAD_SRC) $(DEBUG_LIB) $(LDLIBS) -o $@
 
-# Run the programs from their bin directory (the library writes logs/ and
-# reads logconfig.conf relative to the working directory) and verify output.
+$(RELEASE_RUNTIME): $(RUNTIME_SRC) $(RELEASE_LIB) $(HDRS)
+	@mkdir -p $(@D)
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(RELEASE_OPT) $(RUNTIME_SRC) $(RELEASE_LIB) $(LDLIBS) -o $@
+
+$(DEBUG_RUNTIME): $(RUNTIME_SRC) $(DEBUG_LIB) $(HDRS)
+	@mkdir -p $(@D)
+	$(CC) $(WARNINGS) $(CPPFLAGS) $(DEBUG_OPT) $(RUNTIME_SRC) $(DEBUG_LIB) $(LDLIBS) -o $@
+
+# Run the programs from their bin directory. The log directory is removed
+# first, so the test proves the logger creates it at launch.
 test: debug
 	cp configs/logconfig.conf $(DEBUG_DIR)/bin/
-	cd $(DEBUG_DIR)/bin && ./$(SAMPLE) && grep -q "debug message" logs/output_logs.log
-	cd $(DEBUG_DIR)/bin && ./$(SAMPLE_SHARED)
+	rm -rf $(DEBUG_DIR)/bin/logs
+	cd $(DEBUG_DIR)/bin && ./$(SAMPLE) --once && grep -q "debug message" logs/output_logs.log
+	cd $(DEBUG_DIR)/bin && ./$(SAMPLE_SHARED) --once
 	cd $(DEBUG_DIR)/bin && ./$(RELOAD_TEST)
+	cd $(DEBUG_DIR)/bin && ./$(RUNTIME_TEST)
 	@echo "test passed"
 
 # Install into dist/<platform>/<cfg>. Only runs after the build has succeeded.

@@ -12,8 +12,8 @@ endif()
 
 file(READ "${LOG_FILE}" LOG_CONTENT)
 
-if(NOT LOG_CONTENT MATCHES "NEW INSTANCE OF THE APPLICATION")
-  message(FATAL_ERROR "Log is missing the instance start marker")
+if(NOT LOG_CONTENT MATCHES "Started log file")
+  message(FATAL_ERROR "Log is missing the session start record")
 endif()
 
 if(NOT LOG_CONTENT MATCHES "debug message")

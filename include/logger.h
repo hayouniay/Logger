@@ -4,11 +4,12 @@
  * Public API of the Logger library.
  *
  * Levels are ordered: a message is printed when its level is less than or
- * equal to the configured level (LOG_OFF prints nothing).
+ * equal to the configured level (LOG_OFF prints nothing). A per-module
+ * override (level.<module> in the configuration file) can change the level
+ * for one source file.
  *
- * The configured level, outputs, file path, rotation and reload behaviour
- * come from a configuration file (see configs/logconfig.conf) and can be
- * changed while the application runs, without rebuilding or restarting.
+ * Outputs, format, file path, rotation, reload and async behaviour come from
+ * a configuration file and can be changed while the application runs.
  */
 
 #ifndef LOGGER_H_
@@ -42,28 +43,38 @@
 
 #define LOG_FILE_PATH "logs/output_logs.log"
 
+/* Environment variable naming the configuration file (used when no path is passed). */
+#define LOGGER_CONFIG_ENV "LOGGER_CONFIG"
+
 /*
 ** Initialisation and configuration.
 */
 
 /* Legacy setup: file output at a fixed level, no configuration file.
+** Creates the log directory and file if needed; appends to an existing file.
 ** Returns 0 on success, -1 if the file cannot be opened. */
 LOGGER_API int	logger_init(int level, const char *log_file);
 
-/* Configure the logger from a file and watch it for changes.
-** Returns 0 on success, -1 if the file cannot be read. */
+/* Configure the logger from a file and watch it for changes. If config_file
+** is NULL, $LOGGER_CONFIG is used, then "logconfig.conf". Creates the log
+** directory and file if needed; appends to an existing file.
+** Returns 0 on success, -1 if the configuration or the log file cannot be used. */
 LOGGER_API int	logger_init_from_config(const char *config_file);
 
 /* Re-read the configuration file now. Returns 0 on success, -1 on error
 ** (including when the logger was not initialised from a configuration file). */
 LOGGER_API int	logger_reload(void);
 
-/* Change the level at runtime. The next reload from the file overrides it. */
+/* Change the global level at runtime. The next reload from the file replaces it. */
 LOGGER_API void	logger_set_level(int level);
 LOGGER_API int	logger_get_level(void);
 
+/* Stops the async writer (if any), flushes the file and closes the logger. */
 LOGGER_API int	logger_close(void);
 
+/* Call periodically from normal application code (never from a signal handler).
+** Handles a pending SIGHUP (reload) or SIGINT/SIGTERM (session closed).
+** Returns 1 when a termination signal was handled, otherwise 0. */
 LOGGER_API int	logger_process_pending_signal(void);
 
 /*
@@ -78,15 +89,55 @@ LOGGER_API void	logger_write(int level, const char *file, int line,
 LOGGER_API void	logger_msg(int fd, const char *file, int line,
 				const char *fmt, ...);
 
-#define log_fatal(...)	logger_write(LOG_FATAL, __FILENAME__, __LINE__, __VA_ARGS__)
-#define log_error(...)	logger_write(LOG_ERROR, __FILENAME__, __LINE__, __VA_ARGS__)
-#define log_warn(...)	logger_write(LOG_WARN,  __FILENAME__, __LINE__, __VA_ARGS__)
-#define log_info(...)	logger_write(LOG_INFO,  __FILENAME__, __LINE__, __VA_ARGS__)
-#define log_debug(...)	logger_write(LOG_DEBUG, __FILENAME__, __LINE__, __VA_ARGS__)
-#define log_trace(...)	logger_write(LOG_TRACE, __FILENAME__, __LINE__, __VA_ARGS__)
+/*
+** Macros. LOGGER_COMPILE_LEVEL removes the calls above that level at compile
+** time (their arguments are not evaluated). Default: everything is compiled.
+** Example: -DLOGGER_COMPILE_LEVEL=LOG_INFO for a release build.
+*/
+#ifndef LOGGER_COMPILE_LEVEL
+# define LOGGER_COMPILE_LEVEL LOG_TRACE
+#endif
 
-/* Backward compatible alias. Note: this name shadows math.h's log() if you
-** include <math.h> after this header. */
-#define log(...)	log_debug(__VA_ARGS__)
+#if LOGGER_COMPILE_LEVEL >= LOG_FATAL
+# define log_fatal(...)	logger_write(LOG_FATAL, __FILENAME__, __LINE__, __VA_ARGS__)
+#else
+# define log_fatal(...)	((void)0)
+#endif
+
+#if LOGGER_COMPILE_LEVEL >= LOG_ERROR
+# define log_error(...)	logger_write(LOG_ERROR, __FILENAME__, __LINE__, __VA_ARGS__)
+#else
+# define log_error(...)	((void)0)
+#endif
+
+#if LOGGER_COMPILE_LEVEL >= LOG_WARN
+# define log_warn(...)	logger_write(LOG_WARN, __FILENAME__, __LINE__, __VA_ARGS__)
+#else
+# define log_warn(...)	((void)0)
+#endif
+
+#if LOGGER_COMPILE_LEVEL >= LOG_INFO
+# define log_info(...)	logger_write(LOG_INFO, __FILENAME__, __LINE__, __VA_ARGS__)
+#else
+# define log_info(...)	((void)0)
+#endif
+
+#if LOGGER_COMPILE_LEVEL >= LOG_DEBUG
+# define log_debug(...)	logger_write(LOG_DEBUG, __FILENAME__, __LINE__, __VA_ARGS__)
+#else
+# define log_debug(...)	((void)0)
+#endif
+
+#if LOGGER_COMPILE_LEVEL >= LOG_TRACE
+# define log_trace(...)	logger_write(LOG_TRACE, __FILENAME__, __LINE__, __VA_ARGS__)
+#else
+# define log_trace(...)	((void)0)
+#endif
+
+/* Old name for log_debug(). Opt-in, because the name shadows math.h's log()
+** when both headers are included. Define LOGGER_LEGACY_LOG_MACRO to enable it. */
+#ifdef LOGGER_LEGACY_LOG_MACRO
+# define log(...)	log_debug(__VA_ARGS__)
+#endif
 
 #endif /* LOGGER_H_ */
