@@ -1,14 +1,11 @@
 # Main CI pipeline. Each stage is a reusable workflow in this repository.
 #
-# test (Linux, Debug: build + CTest)
-#                  |
-#                  |___ linux    (release job, debug job)
-#                  |
-#                  |___ windows  (release job, debug job)
-#                  |
-#                  |___ macos    (release job, debug job)
+#   test     (Linux, Debug: build + CTest)   -- runs first
+#   linux    (release job, debug job)        -- starts after test
+#   windows  (release job, debug job)        -- starts after test
+#   macos    (release job, debug job)        -- starts after test
 #
-# The three build stages start only when the test stage has passed.
+# The three platform stages run in parallel with each other, once test passes.
 
 name: Logger Main CI
 
